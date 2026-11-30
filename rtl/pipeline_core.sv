@@ -46,6 +46,18 @@ module pipeline_core #(
     output logic [3:0]  rvfi_mem_wmask,
     output logic [31:0] rvfi_mem_rdata,
     output logic [31:0] rvfi_mem_wdata
+`ifdef ASIC_SYNTH
+    , output logic [31:0] imem_addr
+    , input  logic [31:0] imem_rdata
+    , output logic        dmem_read_en
+    , output logic        dmem_write_en
+    , output logic [2:0]  dmem_funct3
+    , output logic [31:0] dmem_addr
+    , output logic [31:0] dmem_wdata
+    , input  logic [31:0] dmem_rdata
+    , input  logic        dmem_access_fault
+    , input  logic        dmem_misaligned
+`endif
 );
     // Pipeline state is declared before use for Icarus Verilog compatibility.
     logic idex_valid;
@@ -134,10 +146,15 @@ module pipeline_core #(
     logic ex_redirect, ex_misaligned, m_stall, uart_stall;
     logic [31:0] ex_target;
 
+`ifdef ASIC_SYNTH
+    assign imem_addr = pc;
+    assign fetched_instr = imem_rdata;
+`else
     imem #(.WORDS(IMEM_WORDS), .BASE_ADDR(IMEM_BASE),
            .INIT_FILE(PROGRAM_HEX), .INIT_WORDS(PROGRAM_WORDS)) imem0 (
         .addr(pc), .instr(fetched_instr)
     );
+`endif
     regfile rf (
         .clk(clk), .rst(rst), .rs1(ifid_instr[19:15]),
         .rs2(ifid_instr[24:20]), .rd(memwb_rd),
@@ -282,6 +299,16 @@ module pipeline_core #(
         .clk(clk), .rst(rst), .valid(uart_write),
         .data(exmem_store_data[7:0]), .ready(uart_ready), .tx(uart_tx_pin)
     );
+`ifdef ASIC_SYNTH
+    assign dmem_read_en = exmem_valid && exmem_mem_read && !uart_access;
+    assign dmem_write_en = exmem_valid && exmem_mem_write && !fault_q && !uart_access;
+    assign dmem_funct3 = exmem_funct3;
+    assign dmem_addr = exmem_alu_result;
+    assign dmem_wdata = exmem_store_data;
+    assign mem_load_data = dmem_rdata;
+    assign mem_access_fault = (dmem_read_en || dmem_write_en) && dmem_access_fault;
+    assign mem_misaligned = (dmem_read_en || dmem_write_en) && dmem_misaligned;
+`else
     dmem #(.BYTES(DMEM_BYTES), .BASE_ADDR(DMEM_BASE),
            .ALLOW_MISALIGNED(ALLOW_MISALIGNED)) dmem0 (
         .clk(clk), .rst(rst),
@@ -291,6 +318,7 @@ module pipeline_core #(
         .write_data(exmem_store_data), .read_data(mem_load_data),
         .access_fault(mem_access_fault), .misaligned(mem_misaligned)
     );
+`endif
 
     // Memory/writeback and trace
     assign fault = fault_q || mem_access_fault || mem_misaligned;

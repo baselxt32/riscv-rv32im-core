@@ -1,0 +1,10 @@
+/.venv/
+/__pycache__/
+/pdk/
+/tools/
+/results/*.log
+/results/*.stdout
+/results/*.ys
+/results/*.v
+/results/core_top_mapped.json
+/results/*.sha
