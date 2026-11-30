@@ -55,7 +55,7 @@ def main() -> None:
                 low = period
         rows.extend(checked[period] for period in sorted(checked))
     with (OUT / "timing.csv").open("w", newline="") as file:
-        writer = csv.DictWriter(file, fieldnames=rows[0])
+        writer = csv.DictWriter(file, fieldnames=rows[0], lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
     for corner in ("tt", "ss"):
