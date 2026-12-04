@@ -1,6 +1,39 @@
-# Sky130 synthesis and timing
+# Sky130 ASIC flow
 
-This is a synthesis-only ASIC run of the RV32IM pipeline. I used Yosys to map the core to `sky130_fd_sc_hd` cells and OpenSTA to check setup timing. OpenLane, placement, clock-tree synthesis, routing, and signoff were not run: this Mac has neither Nix nor Docker. The numbers below are for a mapped netlist with ideal clock and no routed wire parasitics. They are not a tapeout result.
+The first section covers the OpenLane 2 physical run. The older Yosys and OpenSTA synthesis-only run follows it. These runs use different PDK revisions, so their cell area and clock periods are not a direct before/after comparison.
+
+## OpenLane 2 physical run
+
+OpenLane 2.3.10 completed synthesis, floorplan, placement, clock-tree synthesis, routing, extraction, timing checks, Magic and KLayout DRC, and Netgen LVS. The [results table and check details](results.md) give the exact values. At 50 ns, the original routed baseline contains 44377 standard-cell instances over 326911 µm², with utilization 0.404988. The two-cycle MUL version contains 44912 cells over 326267 µm². On its fixed routed layout, maximum-parasitic setup passes at a 28 ns period in the slow corner and fails at 27 ns. Magic DRC and KLayout DRC found zero violations, and LVS matched. The two-cycle MUL layout has 43 antenna-violating nets plus slew and capacitance violations, so its GDS is not signed off.
+
+![Routed baseline layout](layout_baseline.png)
+
+![Two-cycle MUL layout](layout_mul_pipe.png)
+
+The physical-run config is [openlane_config.json](openlane_config.json), with [timing constraints](openlane.sdc). It uses an 1100 × 1100 µm die and a 900 × 900 µm core. I chose this size to leave routing and repair space around the flop-based register file. OpenLane reports 807212 µm² effective core area. The [first repair variant](openlane_repair.json) reduces antenna violations to 11 nets, but adds 42036 antenna cells, worsens setup timing, and creates an ff hold violation. The [targeted repair variant](openlane_targeted.json) uses the final RTL and reduces antenna violations to 2 nets, but grows the design from 44912 to 72802 cells and increases maximum slew violations from 3298 to 14641. The [electrical repair variant](openlane_electrical.json) reduces the maximum slew and capacitance violations to 7 and 2, but leaves 32 antenna-violating nets. A [moderate diode variant](openlane_balanced.json) leaves 30 antenna-violating nets and increases slew violations to 127. The [before/after results](results.md) keep these outcomes visible.
+
+Nix is installed on this Mac. From the repository root, run:
+
+```sh
+source /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
+cd asic/tools/openlane2
+XDG_CACHE_HOME=../nix-cache nix-shell
+cd ../..
+bash asic/run_openlane.sh 50 mul_pipe_50
+bash asic/run_openlane.sh 50 targeted_50 targeted
+bash asic/run_openlane.sh 50 electrical_50 electrical
+bash asic/run_openlane.sh 50 balanced_diode_50 balanced
+```
+
+Keep run tags distinct. The earlier `baseline_50`, `repair_50`, and `rtl_fix_50` runs used earlier RTL states; reusing those tags with the current tree would make a different netlist. The OpenLane checkout and PDK under `asic/tools` and `asic/pdk` are ignored by Git. Gate-level tests for the current RTL use `python3 asic/run_gate_tests.py --run-tag mul_pipe_50` and `python3 asic/run_gate_workloads.py --run-tag mul_pipe_50`. The official tests need the ELF files expected by `verify/official.py`.
+
+## Earlier synthesis-only run
+
+This run used Yosys to map the RV32IM pipeline to `sky130_fd_sc_hd` cells and OpenSTA to check setup timing. Its ideal-clock netlist has no routed wire parasitics. These numbers are not a tapeout result.
+
+## Physical limits
+
+The original routed critical path runs from the `cpu.exmem_mem_read` flop through high-fanout control and arithmetic logic to `cpu.m_result[15]`. Moving the combinational fault gate off the MUL start path changed the launch point to a forwarding select flop and improved slow-corner slack. Registering MUL operands moved the worst path to divider remainder/result logic and increased the slow-corner setup slack further. The randomized M test and the full Icarus, Verilator, and formal regressions pass; MUL now takes one more cycle, and the C-model regression increased from 9856 to 9941 cycles for the same 6582 retirements. Formal M checks use ALTOPS; they do not prove the multiplier arithmetic. The flop-based register file occupies substantial area; a compatible memory macro could reduce it, but would require interface and verification work. The external instruction and data memories are modeled with combinational reads, so this top still needs a real memory interface before chip integration. The remaining physical work is to clear antenna and electrical violations without the large area and timing cost of blanket diode insertion. The repair settings tested here did not achieve that.
 
 ## What was synthesized
 

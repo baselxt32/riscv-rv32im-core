@@ -1,0 +1,27 @@
+{
+  "DESIGN_NAME": "core_top",
+  "PDK": "sky130A",
+  "STD_CELL_LIBRARY": "sky130_fd_sc_hd",
+  "VERILOG_FILES": [
+    "dir::../rtl/alu.sv",
+    "dir::../rtl/control.sv",
+    "dir::../rtl/csr_file.sv",
+    "dir::../rtl/forwarding_unit.sv",
+    "dir::../rtl/hazard_unit.sv",
+    "dir::../rtl/imm_gen.sv",
+    "dir::../rtl/muldiv.sv",
+    "dir::../rtl/pipeline_core.sv",
+    "dir::../rtl/regfile.sv",
+    "dir::../rtl/uart_tx.sv",
+    "dir::core_top.sv"
+  ],
+  "VERILOG_DEFINES": ["ASIC_SYNTH", "SYNTHESIS"],
+  "CLOCK_PORT": "clk",
+  "CLOCK_PERIOD": 50,
+  "PNR_SDC_FILE": "dir::openlane.sdc",
+  "SIGNOFF_SDC_FILE": "dir::openlane.sdc",
+  "FP_SIZING": "absolute",
+  "DIE_AREA": [0, 0, 1100, 1100],
+  "CORE_AREA": [100, 100, 1000, 1000],
+  "FP_CORE_UTIL": 32
+}

@@ -6,5 +6,8 @@
 /results/*.stdout
 /results/*.ys
 /results/*.v
+/results/*.vvp
 /results/core_top_mapped.json
 /results/*.sha
+/runs/
+/build/

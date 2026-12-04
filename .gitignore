@@ -7,3 +7,18 @@ build/
 *.log
 .DS_Store
 
+
+asic/runs/
+runs/
+*.gds
+formal/**/*_bmc/
+formal/**/*_prove/
+*.vcd
+
+asic/tools/
+asic/pdk/
+asic/runs/
+asic/build/
+asic/results/
+__pycache__/
+*.pyc
