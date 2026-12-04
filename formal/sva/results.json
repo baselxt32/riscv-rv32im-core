@@ -1,0 +1,74 @@
+[
+  {
+    "property": "a_reset",
+    "status": "PROVEN",
+    "elapsed_ns": 1289351583,
+    "log": "build/sva/a_reset.log"
+  },
+  {
+    "property": "a_x0",
+    "status": "PROVEN",
+    "elapsed_ns": 1674026167,
+    "log": "build/sva/a_x0.log"
+  },
+  {
+    "property": "a_load_use",
+    "status": "UNKNOWN",
+    "elapsed_ns": 15522411166,
+    "log": "build/sva/a_load_use.log"
+  },
+  {
+    "property": "a_bubble_mem",
+    "status": "PROVEN",
+    "elapsed_ns": 1310910375,
+    "log": "build/sva/a_bubble_mem.log"
+  },
+  {
+    "property": "a_bubble_wb",
+    "status": "PROVEN",
+    "elapsed_ns": 1281060583,
+    "log": "build/sva/a_bubble_wb.log"
+  },
+  {
+    "property": "a_m_busy",
+    "status": "UNKNOWN",
+    "elapsed_ns": 15640441958,
+    "log": "build/sva/a_m_busy.log"
+  },
+  {
+    "property": "a_m_hold",
+    "status": "UNKNOWN",
+    "elapsed_ns": 8568718208,
+    "log": "build/sva/a_m_hold.log"
+  },
+  {
+    "property": "a_forward_rs1",
+    "status": "PROVEN",
+    "elapsed_ns": 1503692209,
+    "log": "build/sva/a_forward_rs1.log"
+  },
+  {
+    "property": "a_forward_rs2",
+    "status": "PROVEN",
+    "elapsed_ns": 1533810583,
+    "log": "build/sva/a_forward_rs2.log"
+  },
+  {
+    "property": "a_redirect_flush",
+    "status": "UNKNOWN",
+    "elapsed_ns": 6113690000,
+    "log": "build/sva/a_redirect_flush.log"
+  },
+  {
+    "property": "a_pc_aligned",
+    "status": "UNKNOWN",
+    "elapsed_ns": 37474222917,
+    "log": "build/sva/a_pc_aligned.log"
+  },
+  {
+    "property": "a_target_trap",
+    "status": "UNKNOWN",
+    "elapsed_ns": 35711766834,
+    "log": "build/sva/a_target_trap.log"
+  }
+]
