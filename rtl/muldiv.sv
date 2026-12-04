@@ -19,6 +19,9 @@ module muldiv (
     logic special;
     logic [31:0] special_value;
     logic subtract;
+    logic mul_pending;
+    logic [31:0] mul_a, mul_b;
+    logic [2:0] mul_funct3;
 `ifdef RISCV_FORMAL_ALTOPS
     logic [31:0] alt_result;
 
@@ -36,9 +39,9 @@ module muldiv (
     end
 `endif
 
-    assign product_uu = a * b;
-    assign product_ss = $signed(a) * $signed(b);
-    assign product_su = $signed({{32{a[31]}}, a}) * $signed({32'b0, b});
+    assign product_uu = mul_a * mul_b;
+    assign product_ss = $signed(mul_a) * $signed(mul_b);
+    assign product_su = $signed({{32{mul_a[31]}}, mul_a}) * $signed({32'b0, mul_b});
     assign trial = {remainder[31:0], dividend[31]};
     assign subtract = trial >= {1'b0, divisor};
     assign next_remainder = subtract ? trial - {1'b0, divisor} : trial;
@@ -59,6 +62,10 @@ module muldiv (
             return_remainder <= 1'b0;
             special <= 1'b0;
             special_value <= 32'b0;
+            mul_pending <= 1'b0;
+            mul_a <= 32'b0;
+            mul_b <= 32'b0;
+            mul_funct3 <= 3'b0;
         end else begin
             done <= 1'b0;
             if (start && !busy) begin
@@ -67,13 +74,11 @@ module muldiv (
                 done <= 1'b1;
 `else
                 if (!funct3[2]) begin
-                    case (funct3)
-                        3'b000: result <= product_uu[31:0];
-                        3'b001: result <= product_ss[63:32];
-                        3'b010: result <= product_su[63:32];
-                        default: result <= product_uu[63:32];
-                    endcase
-                    done <= 1'b1;
+                    mul_a <= a;
+                    mul_b <= b;
+                    mul_funct3 <= funct3;
+                    mul_pending <= 1'b1;
+                    busy <= 1'b1;
                 end else begin
                     busy <= 1'b1;
                     count <= 6'd32;
@@ -93,7 +98,17 @@ module muldiv (
                 end
 `endif
             end else if (busy) begin
-                if (special) begin
+                if (mul_pending) begin
+                    case (mul_funct3)
+                        3'b000: result <= product_uu[31:0];
+                        3'b001: result <= product_ss[63:32];
+                        3'b010: result <= product_su[63:32];
+                        default: result <= product_uu[63:32];
+                    endcase
+                    mul_pending <= 1'b0;
+                    busy <= 1'b0;
+                    done <= 1'b1;
+                end else if (special) begin
                     busy <= 1'b0;
                     done <= 1'b1;
                     result <= special_value;

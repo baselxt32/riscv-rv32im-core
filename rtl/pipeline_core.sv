@@ -159,7 +159,7 @@ module pipeline_core #(
         .clk(clk), .rst(rst), .rs1(ifid_instr[19:15]),
         .rs2(ifid_instr[24:20]), .rd(memwb_rd),
         .write_data(memwb_wb_value),
-        .write_enable(memwb_valid && memwb_reg_write && !fault),
+        .write_enable(memwb_valid && memwb_reg_write && !fault_q),
         .read1(rf_rs1), .read2(rf_rs2)
     );
     imm_gen ig (
@@ -207,7 +207,7 @@ module pipeline_core #(
         .trap_pc(ex_misaligned ? idex_pc : ifid_pc),
         .trap_cause(ex_misaligned ? 32'd0 : trap_cause),
         .trap_tval(ex_misaligned ? ex_target : 32'b0),
-        .retire(memwb_valid && !fault),
+        .retire(memwb_valid && !fault_q),
         .trap_vector(csr_trap_vector), .epc(csr_epc)
     );
 
@@ -263,7 +263,7 @@ module pipeline_core #(
     assign ex_misaligned = ex_redirect && |ex_target[1:0];
     alu alu0 (.a(ex_alu_a), .b(ex_alu_b), .op(idex_alu_op), .result(ex_base_result));
     assign m_start = idex_valid && idex_is_m && !m_busy && !m_done &&
-                     !fault && !uart_stall;
+                     !fault_q && !uart_stall;
     assign m_stall = idex_valid && idex_is_m && !m_done;
     assign ex_alu_result = idex_is_csr ? idex_csr_value :
                            idex_is_m ? m_result : ex_base_result;
@@ -322,7 +322,7 @@ module pipeline_core #(
 
     // Memory/writeback and trace
     assign fault = fault_q || mem_access_fault || mem_misaligned;
-    assign rvfi_valid = memwb_valid && !fault;
+    assign rvfi_valid = memwb_valid && !fault_q;
     assign rvfi_insn = memwb_instr;
     assign rvfi_trap = memwb_trap;
     assign rvfi_halt = 1'b0;
@@ -558,8 +558,15 @@ module pipeline_core #(
             trace_mem_addr <= memwb_mem_addr;
             trace_mem_wdata <= memwb_mem_wdata;
         end else begin
-            trace_valid <= 1'b0;
-            trace_mem_write <= 1'b0;
+            trace_valid <= memwb_valid && !fault_q;
+            trace_pc <= memwb_pc;
+            trace_instr <= memwb_instr;
+            trace_rd <= memwb_reg_write ? memwb_rd : 5'd0;
+            trace_rd_value <= memwb_wb_value;
+            trace_mem_write <= memwb_valid && memwb_mem_write && !fault_q;
+            trace_mem_addr <= memwb_mem_addr;
+            trace_mem_wdata <= memwb_mem_wdata;
+            if (rvfi_valid) rvfi_order <= rvfi_order + 64'd1;
             fault_q <= 1'b1;
         end
     end
