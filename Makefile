@@ -2,7 +2,7 @@ RTL := $(wildcard rtl/*.sv)
 BUILD := build
 SIM ?= icarus
 
-.PHONY: smoke smoke-iverilog unit-iverilog muldiv-iverilog muldiv-random-iverilog instructions-iverilog pipeline-iverilog pipeline-forward-iverilog pipeline-system-iverilog misaligned-target-iverilog csr-iverilog uart-iverilog cpu-uart-iverilog demo-iverilog hello-hex test-iverilog test-verilator regress regress-verilator compare-budgets official formal test clean
+.PHONY: smoke smoke-iverilog unit-iverilog muldiv-iverilog muldiv-random-iverilog instructions-iverilog pipeline-iverilog pipeline-forward-iverilog pipeline-system-iverilog misaligned-target-iverilog fault-m-iverilog csr-iverilog uart-iverilog cpu-uart-iverilog demo-iverilog hello-hex test-iverilog test-verilator regress regress-verilator compare-budgets official formal test clean
 smoke:
 	verilator --binary --timing --top-module smoke_tb -Wno-fatal --Mdir $(BUILD)/smoke $(RTL) tests/smoke_tb.sv
 	$(BUILD)/smoke/Vsmoke_tb
@@ -52,6 +52,11 @@ misaligned-target-iverilog:
 	iverilog -g2012 -gassertions -s misaligned_target_tb -o $(BUILD)/misaligned_target.vvp $(RTL) tests/misaligned_target_tb.sv
 	vvp $(BUILD)/misaligned_target.vvp
 
+fault-m-iverilog:
+	mkdir -p $(BUILD)
+	iverilog -g2012 -gassertions -s fault_m_tb -o $(BUILD)/fault_m.vvp $(RTL) tests/fault_m_tb.sv
+	vvp $(BUILD)/fault_m.vvp
+
 csr-iverilog:
 	mkdir -p $(BUILD)
 	iverilog -g2012 -gassertions -s csr_ops_tb -o $(BUILD)/csr_ops.vvp $(RTL) tests/csr_ops_tb.sv
@@ -75,7 +80,7 @@ demo-iverilog: hello-hex
 	iverilog -g2012 -gassertions -s demo_top_tb -o $(BUILD)/demo.vvp $(RTL) tests/demo_top_tb.sv
 	vvp $(BUILD)/demo.vvp
 
-test-iverilog: smoke-iverilog unit-iverilog muldiv-iverilog muldiv-random-iverilog instructions-iverilog pipeline-iverilog pipeline-forward-iverilog pipeline-system-iverilog misaligned-target-iverilog csr-iverilog uart-iverilog cpu-uart-iverilog demo-iverilog
+test-iverilog: smoke-iverilog unit-iverilog muldiv-iverilog muldiv-random-iverilog instructions-iverilog pipeline-iverilog pipeline-forward-iverilog pipeline-system-iverilog misaligned-target-iverilog fault-m-iverilog csr-iverilog uart-iverilog cpu-uart-iverilog demo-iverilog
 
 test-verilator:
 	python3 verify/sv_tests.py

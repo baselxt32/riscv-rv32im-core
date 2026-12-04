@@ -126,42 +126,39 @@ def matrix_program() -> list[int]:
     words = []
     for index in range(16):
         words += [i(index + 1, 0, 0, 1), s(256 + 4 * index, 1, 0, 2),
-                  i((index % 7) + 1, 0, 0, 1), s(512 + 4 * index, 1, 0, 2)]
+                  i((index % 7) + 1, 0, 0, 1), s(1280 + 4 * index, 1, 0, 2)]
     for row in range(4):
         for col in range(4):
             words.append(i(0, 0, 0, 3))
             for inner in range(4):
                 words += [i(256 + 4 * (row * 4 + inner), 0, 2, 4, 0x03),
-                          i(512 + 4 * (inner * 4 + col), 0, 2, 5, 0x03),
+                          i(1280 + 4 * (inner * 4 + col), 0, 2, 5, 0x03),
                           r(1, 5, 4, 0, 6), r(0, 6, 3, 0, 3)]
             words.append(s(768 + 4 * (row * 4 + col), 3, 0, 2))
     return words
 
 
 def stride_program() -> list[int]:
-    words = []
-    for index in range(128):
-        words += [i((index % 31) + 1, 0, 0, 1),
-                  s(256 + 4 * index, 1, 0, 2)]
-    words.append(i(0, 0, 0, 3))
-    for index in range(0, 128, 2):
-        words += [i(256 + 4 * index, 0, 2, 4, 0x03),
-                  r(0, 4, 3, 0, 3)]
-    words.append(s(800, 3, 0, 2))
-    return words
+    return [i(256, 0, 0, 1), i(512, 0, 0, 2), i(1, 0, 0, 3),
+            s(0, 3, 1, 2), i(4, 1, 0, 1), i(1, 3, 0, 3),
+            i(-1, 2, 0, 2), b(-16, 0, 2, 1),
+            i(256, 0, 0, 1), i(256, 0, 0, 2), i(0, 0, 0, 4),
+            i(0, 1, 2, 5, 0x03), r(0, 5, 4, 0, 4),
+            i(8, 1, 0, 1), i(-1, 2, 0, 2), b(-16, 0, 2, 1),
+            s(0, 4, 0, 2)]
 
 
 def list_program() -> tuple[list[int], int]:
     words = []
-    for index in range(64):
-        next_addr = 512 + 8 * (index + 1) if index < 63 else 0
+    for index in range(192):
+        next_addr = 512 + 8 * (index + 1) if index < 191 else 0
         words += [i(next_addr, 0, 0, 1), s(512 + 8 * index, 1, 0, 2),
                   i(index + 1, 0, 0, 1), s(516 + 8 * index, 1, 0, 2)]
-    words += [i(512, 0, 0, 1), i(64, 0, 0, 2), i(0, 0, 0, 4),
+    words += [i(512, 0, 0, 1), i(192, 0, 0, 2), i(0, 0, 0, 4),
               i(4, 1, 2, 3, 0x03), r(0, 3, 4, 0, 4),
               i(0, 1, 2, 1, 0x03), i(-1, 2, 0, 2), b(-16, 0, 2, 1),
-              s(1024, 4, 0, 2)]
-    return words, 256 + 3 + 5 * 64 + 1
+              s(0, 4, 0, 2)]
+    return words, 4 * 192 + 3 + 5 * 192 + 1
 
 
 def program(seed: int, blocks: int) -> tuple[list[int], int]:
@@ -372,7 +369,7 @@ def main() -> None:
               for words, count in [program(seed, args.blocks)]]
     list_words, list_count = list_program()
     cases.extend([("matrix multiply", matrix_program(), None),
-                  ("array sum strides", stride_program(), None),
+                  ("array sum strides", stride_program(), 3 + 5 * 512 + 3 + 5 * 256 + 1),
                   ("linked list walk", list_words, list_count)])
     total = 0
     total_cycles = 0
@@ -391,6 +388,13 @@ def main() -> None:
         traces = "\n".join(trace_lines) + "\n"
         check = run([str(build / "ref_model"), str(program_path), str(count)],
                     input_text=traces)
+        if mem_path:
+            actual = Counter(line[0] for line in mem_path.read_text().splitlines())
+            expected = Counter("L" if int(line.split()[2], 16) & 0x7f == 0x03 else "S"
+                               for line in trace_lines
+                               if int(line.split()[2], 16) & 0x7f in (0x03, 0x23))
+            if actual["L"] != expected["L"] or actual["S"] != expected["S"] or actual["I"] < count:
+                raise RuntimeError(f"memory trace count mismatch for {label}: {actual} vs {expected}")
         cycle_count = 0
         for line in sim.stdout.splitlines():
             if line.startswith("COVERAGE "):

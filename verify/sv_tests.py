@@ -13,7 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 BUILD = ROOT / "build" / "directed-verilator"
 TESTS = (
     "smoke", "alu_imm", "muldiv", "muldiv_random", "instructions", "pipeline",
-    "pipeline_forward", "pipeline_system", "misaligned_target", "csr_ops", "uart_tx",
+    "pipeline_forward", "pipeline_system", "misaligned_target", "fault_m", "csr_ops", "uart_tx",
     "cpu_uart", "demo_top",
 )
 
